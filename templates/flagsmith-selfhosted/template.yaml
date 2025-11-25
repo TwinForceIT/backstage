@@ -1,0 +1,88 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: flagsmith-selfhosted
+  title: Flagsmith self-hosted (docker-compose)
+  description: Tworzy repo z docker-compose do self-hostowanej instancji Flagsmith
+  tags:
+    - flagsmith
+    - feature-flags
+    - infra
+spec:
+  owner: platform/team # <-- zmień na swoją grupę w katalogu
+  type: service
+
+  parameters:
+    - title: Informacje o instancji
+      required:
+        - component_id
+        - owner
+        - customer_name
+        - domain
+      properties:
+        component_id:
+          title: Nazwa komponentu (repo + service)
+          type: string
+          description: Np. flagsmith-klient-xyz
+        owner:
+          title: Owner w Backstage
+          type: string
+          ui:field: OwnerPicker
+          ui:options:
+            catalogFilter:
+              kind: Group
+        customer_name:
+          title: Nazwa klienta
+          type: string
+          description: Wyświetlana w opisie komponentu
+        domain:
+          title: Publiczny host (FQDN)
+          type: string
+          description: Np. flagsmith.klient-xyz.pl
+
+    - title: Repozytorium
+      required:
+        - repoUrl
+      properties:
+        repoUrl:
+          title: Lokalizacja repozytorium
+          type: string
+          ui:field: RepoUrlPicker
+          ui:options:
+            allowedHosts:
+              - github.com # albo gitlab.com itd.
+
+  steps:
+    - id: fetch-base
+      name: Fetch skeleton
+      action: fetch:template
+      input:
+        url: ./skeleton
+        values:
+          component_id: ${{ parameters.component_id }}
+          owner: ${{ parameters.owner }}
+          customer_name: ${{ parameters.customer_name }}
+          domain: ${{ parameters.domain }}
+
+    - id: publish
+      name: Publish to Git
+      action: publish:github # zmień na publish:gitlab, jeśli trzeba
+      input:
+        repoUrl: ${{ parameters.repoUrl }}
+        description: Self-hosted Flagsmith for ${{ parameters.customer_name }}
+        defaultBranch: main
+
+    - id: register
+      name: Register in catalog
+      action: catalog:register
+      input:
+        repoContentsUrl: ${{ steps.publish.output.repoContentsUrl }}
+        catalogInfoPath: /catalog-info.yaml
+
+  output:
+    links:
+      - title: Repozytorium
+        url: ${{ steps['publish'].output.remoteUrl }}
+      - title: Otwórz w katalogu
+        icon: catalog
+        entityRef: ${{ steps['register'].output.entityRef }}

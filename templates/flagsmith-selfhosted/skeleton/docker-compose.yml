@@ -1,0 +1,40 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:15.5-alpine
+    container_name: {{ component_id }}_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_DB: flagsmith
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  api:
+    image: flagsmith/flagsmith-api:latest
+    container_name: {{ component_id }}_api
+    depends_on:
+      - postgres
+    environment:
+      DJANGO_ALLOWED_HOSTS: "*"            # w prodzie ustawiaj konkretny host
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-changeme}@postgres:5432/flagsmith
+      ENV: prod
+    ports:
+      - "8000:8000"
+
+  frontend:
+    image: flagsmith/flagsmith-frontend:latest
+    container_name: {{ component_id }}_frontend
+    depends_on:
+      - api
+    environment:
+      # Frontend będzie gadał po internecie/domowym DNSie, NIE przez dockerową nazwę
+      API_URL: https://{{ domain }}/api/v1/
+      ASSET_URL: https://{{ domain }}/
+      ENV: prod
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres_data:

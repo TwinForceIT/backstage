@@ -1,0 +1,9 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: {{ component_id }}
+  description: Self-hosted Flagsmith for {{ customer_name }}
+spec:
+  type: service
+  owner: {{ owner }}
+  lifecycle: production
